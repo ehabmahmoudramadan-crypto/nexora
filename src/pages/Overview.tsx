@@ -1,9 +1,10 @@
-import { useStore } from '../store';
+import { useStore, billingPeriod } from '../store';
 import { PLANS, ISOLATION_LABEL } from '../types';
-import { SectionHead, Badge, Meter, Button, Seal } from '../ui/primitives';
+import { Meter, Button, Seal } from '../ui/primitives';
 import { LineChart, Sparkline } from '../charts';
 import { money, num, compact, timeAgo, shortDate } from '../lib/format';
 import { attentionFor, mrrCents, seatsUsed, tenantAudit, usageWindow, apiSum } from '../lib/select';
+import { useCountUp } from '../lib/useCountUp';
 
 const ACTION_LABEL: Record<string, string> = {
   'plan.changed': 'changed the plan',
@@ -24,14 +25,17 @@ const ACTION_LABEL: Record<string, string> = {
 
 export default function Overview({ nav }: { nav: (r: string) => void }) {
   const { state, tenant, actor } = useStore();
+  const usage = tenant ? usageWindow(state, tenant.id, 30) : [];
+  const calls = apiSum(usage);
+  const animatedMrr = useCountUp(tenant ? mrrCents(tenant) : 0);
+  const animatedCalls = useCountUp(calls);
   if (!tenant) return null;
 
-  const usage = usageWindow(state, tenant.id, 30);
-  const calls = apiSum(usage);
   const used = seatsUsed(state, tenant);
   const attention = attentionFor(state, tenant);
   const recent = tenantAudit(state, tenant).slice(0, 6);
   const plan = PLANS[tenant.plan];
+  const period = billingPeriod();
   const quotaPct = Math.min(100, Math.round((calls / plan.apiCalls) * 100));
   const storage = usage.length ? usage[usage.length - 1].storageGb : 0;
 
@@ -44,10 +48,10 @@ export default function Overview({ nav }: { nav: (r: string) => void }) {
     meter?: { value: number; max: number };
   }[] = [
     {
-      label: 'Monthly recurring',
+      label: 'Next invoice',
       value: money(mrrCents(tenant)),
-      delta: `${tenant.seats} seats at ${money(plan.pricePerSeat * 100)}`,
-      foot: `${plan.name} plan, billed monthly`,
+      delta: `due ${shortDate(period.end.toISOString())}`,
+      foot: `${plan.name} plan, ${tenant.seats} seats billed monthly`,
     },
     {
       label: 'Seats in use',
@@ -71,17 +75,34 @@ export default function Overview({ nav }: { nav: (r: string) => void }) {
 
   return (
     <div className="page">
-      <SectionHead
-        eyebrow={`${tenant.name} · ${tenant.region}`}
-        title="Operations overview"
-        note={`Signed in as ${actor?.name} (${actor?.role}). Everything on this page is scoped to ${tenant.name}.`}
-        actions={
-          <div className="headactions">
-            <Badge tone="neutral">{ISOLATION_LABEL[tenant.isolation]}</Badge>
-            <Button variant="ghost" size="sm" onClick={() => nav('analytics')}>Open analytics</Button>
+      <section className="hero">
+        <div className="hero__main">
+          <p className="hero__eyebrow">{tenant.name} · {tenant.region} · {ISOLATION_LABEL[tenant.isolation]}</p>
+          <h1 className="hero__figure">
+            {money(Math.round(animatedMrr))}
+            <span>/mo</span>
+          </h1>
+          <p className="hero__sub">
+            {used} of {tenant.seats} seats in use on {plan.name} · signed in as {actor?.name} ({actor?.role})
+          </p>
+        </div>
+        <div className="hero__side">
+          <p className="hero__label">API calls, 30 days</p>
+          <p className="hero__mid">{compact(Math.round(animatedCalls))}</p>
+          <Sparkline data={usage.map((u) => u.apiCalls)} width={230} height={40} color="var(--paper)" />
+          <div className="hero__actions">
+            <button className="herobtn" onClick={() => nav('analytics')}>Analytics</button>
+            <button className="herobtn herobtn--ghost" onClick={() => nav('audit')}>Audit log</button>
           </div>
-        }
-      />
+        </div>
+      </section>
+
+      <div className="pagetop">
+        <p className="pagetop__title">Operations overview</p>
+        <p className="pagetop__note">
+          Everything here is scoped to {tenant.name}. Nothing on this page is shared with another tenant.
+        </p>
+      </div>
 
       <section className="kpis" aria-label="Key figures">
         {kpis.map((k) => (

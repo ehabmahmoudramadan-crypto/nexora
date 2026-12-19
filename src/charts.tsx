@@ -76,7 +76,7 @@ export function LineChart({
           </g>
         ))}
         <path d={area} fill={fill} />
-        <path d={path} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={path} fill="none" stroke={color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="chart__line" />
         {data.length > 0 && (
           <>
             <text x={pad.left} y={height - 6} className="chart__axis">{dayMonth(data[0].date)}</text>

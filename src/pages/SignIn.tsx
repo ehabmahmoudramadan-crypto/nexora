@@ -50,6 +50,12 @@ export default function SignIn() {
             audit log and verify the chain.
           </p>
         </div>
+        <div className="signin__band">
+          <span>Shared schema + RLS</span>
+          <span>Schema per tenant</span>
+          <span>Database per tenant</span>
+        </div>
+
         <p className="signin__foot">
           React 18, TypeScript and Vite on a local store with a SHA-256 hash chain. No server runs behind this
           page, and the screens say so where it matters.

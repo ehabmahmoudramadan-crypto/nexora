@@ -53,10 +53,11 @@ export default function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main">Skip to content</a>
       <Rail route={route} nav={nav} />
       <div className="app__main">
         <TopBar nav={nav} onPalette={() => setPaletteOpen(true)} />
-        <main className="app__body">
+        <main className="app__body" id="main">
           {blocked ? (
             <div className="page">
               <div className="empty empty--wide">
